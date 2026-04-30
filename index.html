@@ -440,6 +440,7 @@
     border-radius: 12px;
     overflow: hidden;
     box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    margin-bottom: 16px;
   }
 
   .set-card-hdr {
@@ -448,7 +449,6 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: none;
   }
 
   .set-card-name {
@@ -613,10 +613,31 @@
   .bom-table-wrap {
     overflow-x: auto;
     overflow-y: auto;
-    max-height: 400px;
+    max-height: 500px;
     margin: 0;
     padding: 0;
   }
+
+  /* BOM 헤더 고정 */
+  .bom-header {
+    display: grid;
+    grid-template-columns: 80px 1fr 110px 60px 90px 140px;
+    background: #e8eef8;
+    border-top: 1px solid #dde4f5;
+    border-bottom: 2px solid #c7d2e7;
+  }
+
+  .bom-header-cell {
+    color: #4b6cb7;
+    font-weight: 600;
+    font-size: 10px;
+    padding: 7px 10px;
+    border-right: 1px solid #dde4f5;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .bom-header-cell:last-child { border-right: none; }
 
   .bom-table {
     width: 100%;
@@ -624,31 +645,15 @@
     font-size: 11px;
   }
 
-  .bom-table thead th {
-    background: #e8eef8;
-    color: #4b6cb7;
-    font-weight: 600;
-    font-size: 10px;
-    padding: 7px 10px;
-    border: 1px solid #dde4f5;
-    border-top: none;
-    text-align: center;
-    white-space: nowrap;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
-
   .bom-table tbody td {
     padding: 6px 10px;
     border: 1px solid #e8ecf4;
     vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .bom-table tbody tr:hover { background: #f5f7ff; }
-
-  .bom-table tbody tr.changed-row { background: #fffbe6; }
-  .bom-table tbody tr.changed-row:hover { background: #fff8d6; }
+  .bom-table tbody tr:hover { background: #f5f7ff; }fff8d6; }
 
   .bom-criteria {
     font-size: 10px;
@@ -1465,6 +1470,8 @@ async function loadBOM() {
 
     // avgQty > 0인 세트만
     bomData = {};
+    console.log('전체 BOM rows:', data.rows.length, '개');
+    console.log('브라운A rows:', data.rows.filter(r => r.salesCode === '141AAA11026'));
     data.rows.filter(r => r.avgQty > 0).forEach(r => {
       if (!bomData[r.salesCode]) {
         bomData[r.salesCode] = { name: r.salesName, avg: r.avgQty, items: [] };
@@ -1601,6 +1608,7 @@ function renderSetCards() {
     : [[selVal, bomData[selVal]]].filter(([,v]) => v);
 
   grid.style.gridTemplateColumns = '1fr';
+  grid.style.padding = '0';
 
   grid.innerHTML = sets.map(([code, s]) => {
     // 수량만큼 행 펼치기 (qty=1이면 1행, qty=2이면 2행)
@@ -1621,7 +1629,7 @@ function renderSetCards() {
       const req = priInfo?.req || '';
       const reqBadge = req ? `<span class="req-badge req-${req}">${req}</span>` : '';
 
-      return `<tr>
+      return `<tr style='display:grid;grid-template-columns:80px 1fr 110px 60px 90px 140px;'>
         <td><span class="slot-badge">${slot || '-'}</span></td>
         <td>
           <select class="bom-prod-select" onchange="updateItemExpanded('${code}', ${idx}, this.value)">
@@ -1652,21 +1660,15 @@ function renderSetCards() {
           <div class="set-card-avg">일평균 ${Math.round(s.avg)}개 · ${code}</div>
         </div>
       </div>
-      <div class="bom-table-wrap">
-        <table class="bom-table">
-          <thead>
-            <tr>
-              <th style="width:80px">구분</th>
-              <th>상품명</th>
-              <th style="width:110px">출고상품코드</th>
-              <th style="width:60px">필수여부</th>
-              <th style="width:90px">수량</th>
-              <th style="width:140px">내부기준</th>
-            </tr>
-          </thead>
-          <tbody>${tableRows}</tbody>
-        </table>
+      <div class="bom-header">
+        <div class="bom-header-cell">구분</div>
+        <div class="bom-header-cell">상품명</div>
+        <div class="bom-header-cell">출고상품코드</div>
+        <div class="bom-header-cell">필수여부</div>
+        <div class="bom-header-cell">수량</div>
+        <div class="bom-header-cell">내부기준</div>
       </div>
+      <div class="bom-table-wrap"><table class="bom-table"><tbody>${tableRows}</tbody></table></div>
       <div class="set-card-footer">
         <span class="total-packs">총 <strong>${totalPacks}</strong>팩</span>
         <button class="btn-add-row" style="width:auto;margin:0;padding:4px 12px" onclick="addRowExpanded('${code}')">+ 품목 추가</button>
@@ -1783,7 +1785,7 @@ async function applyBOM() {
       const changed = result.rows.filter(r => r.planBalance !== 0);
       tbody.innerHTML = changed.map(r => {
         const cls = r.check >= 1 ? 'danger' : 'success';
-        return `<tr>
+        return `<tr style='display:grid;grid-template-columns:80px 1fr 110px 60px 90px 140px;'>
           <td><span class="group-tag">${r.group}</span></td>
           <td>${r.name}</td>
           <td class="num ${r.planBalance < 0 ? 'neg' : 'pos'}">${fmtNum(r.planBalance)}</td>
